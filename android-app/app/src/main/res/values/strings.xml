@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Twitch Live Alerts</string>
+    <string name="dashboard_url">https://twitch-live-alerts.vercel.app/</string>
+    <string name="notification_channel_name">Live stream alerts</string>
+    <string name="notification_channel_description">Alerts when a followed Twitch channel goes live</string>
+    <string name="offline_title">You are offline</string>
+    <string name="offline_message">Check your internet connection and try again.</string>
+    <string name="retry">Retry</string>
+    <string name="open_settings">Settings</string>
+</resources>

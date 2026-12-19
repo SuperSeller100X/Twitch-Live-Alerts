@@ -1,0 +1,11 @@
+{
+  "handler": "api/[...path].js",
+  "runtime": "nodejs26.x",
+  "architecture": "x86_64",
+  "environment": {},
+  "shouldDisableAutomaticFetchInstrumentation": false,
+  "launcherType": "Nodejs",
+  "shouldAddHelpers": true,
+  "shouldAddSourcemapSupport": false,
+  "awsLambdaHandler": ""
+}

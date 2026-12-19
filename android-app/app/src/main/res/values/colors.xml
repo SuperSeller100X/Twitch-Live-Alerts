@@ -1,0 +1,9 @@
+<resources>
+    <color name="purple_500">#9146FF</color>
+    <color name="purple_dark">#5C16B8</color>
+    <color name="ink">#17141F</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="muted">#6B6675</color>
+    <color name="outline">#E6E1EB</color>
+    <color name="error">#B3261E</color>
+</resources>
