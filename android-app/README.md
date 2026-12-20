@@ -137,6 +137,11 @@ Never commit the keystore (`*.jks` / `*.keystore` are git-ignored here).
   git-ignored).
 - **Unsupported Java / class file version errors** — the build needs JDK 17+;
   point `JAVA_HOME` at a JDK 17 or run from Android Studio.
+- **`What went wrong: 25.x.x.x` (bare version number)** — Gradle is running on
+  a `jdk4py`-style bundled JDK (its `java -version` shows a four-part string
+  such as `25.0.4.1`). Install a standard JDK 17 or 21 (Temurin), point
+  `JAVA_HOME` at it, run `gradlew --stop`, and build again. Do not use Java
+  24/25 with this toolchain (Gradle 8.11.1 / AGP 8.10.1 support up to 23).
 - **"Java heap space" / daemon OOM** — raise `org.gradle.jvmargs=-Xmx2048m`
   in `gradle.properties` (already set to 2048 MB).
 - **`google-services.json` missing** — build still succeeds (the plugin is
