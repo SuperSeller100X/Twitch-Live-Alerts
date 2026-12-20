@@ -15,6 +15,7 @@ export const config = {
   vapidPublicKey: process.env.VAPID_PUBLIC_KEY || '',
   vapidPrivateKey: process.env.VAPID_PRIVATE_KEY || '',
   vapidSubject: process.env.VAPID_SUBJECT || '',
+  firebaseServiceAccountJson: process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '',
   pollIntervalMs: num('POLL_INTERVAL_MS', 20_000),
   followedSyncEveryPolls: num('FOLLOWED_SYNC_EVERY_POLLS', 30),
   maxConcurrency: num('MAX_CONCURRENCY', 3),

@@ -36,6 +36,8 @@ LOG_LEVEL=info
 
 The generated VAPID values and encryption key are in the local, git-ignored `.deployment-secrets/` directory created during setup; they are not included in the ZIP. The Vercel `VAPID_SUBJECT` is currently set to `mailto:putz.lmao@proton.me`; if you use a different subject on the VPS, update Vercel to match. Twitch Client ID and Secret must come from your Twitch developer application.
 
+To push to **native Android devices** (the APK) as well as web push, also set `FIREBASE_SERVICE_ACCOUNT_JSON` — the same Firebase service account used by the frontend (Firebase console → Project settings → Service accounts → Generate new private key), pasted as one line. It is optional: without it the worker simply skips Android devices and keeps sending web push.
+
 Start and enable PM2 on reboot:
 
 ```bash

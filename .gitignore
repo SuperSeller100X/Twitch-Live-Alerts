@@ -1,0 +1,7 @@
+node_modules/
+.deployment-secrets/
+android-app/.gradle/
+android-app/app/build/
+android-app/build/
+android-app/local.properties
+*.log
