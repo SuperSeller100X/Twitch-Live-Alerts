@@ -45,6 +45,8 @@ Response `201`:
 
 ### `GET https://twitch-live-alerts-apk.vercel.app/api/build?id=dpl_...&name=my-app.apk`
 
+(`GET /api/build` without parameters returns this documentation as JSON.)
+
 Response `200`: `{ ok, id, state, url, apk_url }` with
 `state` one of `QUEUED | INITIALIZING | BUILDING | READY | ERROR | CANCELED`.
 `apk_url` is only present when `state` is `READY`.
