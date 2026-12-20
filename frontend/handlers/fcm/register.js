@@ -2,7 +2,7 @@
 // Twitch-cookie session. The token is encrypted at rest; never log it.
 import { getSessionUser, json, readJsonBody } from '../../lib/auth.js';
 import { getSupabase } from '../../lib/supabase.js';
-import { encryptFcmToken, fcmServerConfigured, hashFcmToken } from '../../lib/fcm.js';
+import { encryptFcmToken, fcmCredentialState, fcmServerConfigured, hashFcmToken } from '../../lib/fcm.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -13,7 +13,11 @@ export default async function handler(req, res) {
   }
   const user = await getSessionUser(req);
   if (!user) return json(res, 401, { ok: false, error: 'not_logged_in' });
-  if (!fcmServerConfigured()) return json(res, 503, { ok: false, error: 'fcm_not_configured' });
+  if (!fcmServerConfigured()) {
+    const credential = fcmCredentialState();
+    console.error(`[api/fcm/register] rejected: FIREBASE_SERVICE_ACCOUNT_JSON is ${credential === 'missing' ? 'not set' : 'invalid'} on this deployment.`);
+    return json(res, 503, { ok: false, error: 'fcm_not_configured', credential });
+  }
 
   let body;
   try { body = await readJsonBody(req); }
@@ -43,10 +47,11 @@ export default async function handler(req, res) {
       updated_at: new Date().toISOString(),
     }, { onConflict: 'installation_id' });
     if (error) throw error;
+    console.log(`[api/fcm/register] Android device ${installationId} registered.`);
     return json(res, 200, { ok: true, registered: true });
-  } catch {
-    // Do not include database, encrypted token, or credential details.
-    console.error('[api/fcm/register] Registration failed; details withheld.');
+  } catch (error) {
+    // Log the failure reason (never the token or credential contents).
+    console.error(`[api/fcm/register] Registration failed: ${String(error?.message || 'unknown').replace(/[\r\n]/g, ' ').slice(0, 200)}`);
     return json(res, 500, { ok: false, error: 'registration_failed' });
   }
 }
