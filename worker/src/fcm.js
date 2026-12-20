@@ -4,6 +4,7 @@
 // notification identically to web push.
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getMessaging } from 'firebase-admin/messaging';
+import { readFileSync } from 'node:fs';
 import { config } from './config.js';
 import { decrypt } from './crypto.js';
 
@@ -13,7 +14,11 @@ function serviceAccountFromEnv() {
   const raw = config.firebaseServiceAccountJson;
   if (!raw) return null;
   try {
-    const account = JSON.parse(raw);
+    // Value is either inline JSON (starts with '{') or a path to the
+    // downloaded service-account JSON file.
+    const account = raw.trim().startsWith('{')
+      ? JSON.parse(raw)
+      : JSON.parse(readFileSync(raw.trim(), 'utf8'));
     if (!account.project_id || !account.client_email || !account.private_key) return null;
     account.private_key = account.private_key.replace(/\\n/g, '\n');
     return account;

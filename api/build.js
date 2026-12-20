@@ -164,7 +164,7 @@ module.exports = async (req, res) => {
 
   if (req.method === 'GET') {
     const id = String(req.query.id || '');
-    if (!id) return json(res, 200, { ok: true, service: 'tla-apk-builder', usage: usage() });
+    if (!id) return json(res, 200, { ok: true, service: 'tla-apk-builder', builder_configured: Boolean(token), usage: usage() });
     if (!RE.id.test(id)) return json(res, 400, { ok: false, error: 'invalid_id' });
     if (!token) return json(res, 503, { ok: false, error: 'builder_not_configured', hint: 'The operator must set VERCEL_TOKEN on the tla-apk-builder Vercel project.' });
     const name = String(req.query.name || 'app-debug.apk');
