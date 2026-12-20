@@ -1,0 +1,5 @@
+{
+  "buildCommand": "bash build.sh",
+  "installCommand": "echo no-install",
+  "outputDirectory": "public"
+}

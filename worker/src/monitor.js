@@ -10,6 +10,7 @@ import { config } from './config.js';
 import { getSupabase, updateHeartbeat } from './db.js';
 import { ensureValidToken, getFollowedChannels, getStreams, getUsersById } from './twitch.js';
 import { buildLivePayload, sendPush } from './push.js';
+import { decryptFcmToken, sendFcmLiveAlert } from './fcm.js';
 import { logger } from './logger.js';
 
 let pollCount = 0;
@@ -55,14 +56,24 @@ async function syncFollowedChannels(supabase, user, accessToken) {
 
 /** Send push notifications for one newly-live channel to all of the user's devices. */
 async function notifyLive(supabase, user, channelRow, stream) {
-  const { data: subs } = await supabase
-    .from('push_subscriptions')
-    .select('*')
-    .eq('user_id', user.id)
-    .eq('is_active', true);
+  const [{ data: subs }, { data: fcmDevices, error: fcmError }] = await Promise.all([
+    supabase
+      .from('push_subscriptions')
+      .select('*')
+      .eq('user_id', user.id)
+      .eq('is_active', true),
+    supabase
+      .from('fcm_devices')
+      .select('*')
+      .eq('user_id', user.id)
+      .eq('is_active', true),
+  ]);
+  // The fcm_devices table may not exist until migration 002 is applied;
+  // web push keeps working during that rollout window.
+  const androidDevices = fcmError ? [] : (fcmDevices || []);
 
-  if (!subs || subs.length === 0) {
-    logger.debug(`No active push subscriptions for ${user.twitch_login}; skipping notification for ${channelRow.twitch_login}`);
+  if ((!subs || subs.length === 0) && androidDevices.length === 0) {
+    logger.debug(`No active notification devices for ${user.twitch_login}; skipping notification for ${channelRow.twitch_login}`);
     return;
   }
 
@@ -117,7 +128,43 @@ async function notifyLive(supabase, user, channelRow, stream) {
       });
     }
   }
-  logger.info(`Notified ${user.twitch_login} about ${channelRow.twitch_login} going live (${subs.length} device(s))`);
+  // Native Android devices (FCM) — same payload, rendered by the app's
+  // TwitchFirebaseMessagingService. Failed/expired tokens are bookkept on
+  // the fcm_devices row; expired tokens are deactivated and cleared.
+  for (const device of androidDevices) {
+    const token = decryptFcmToken(device.token_ciphertext);
+    const result = token
+      ? await sendFcmLiveAlert(token, payload)
+      : { ok: false, expired: true, errorCode: 'token_unavailable' };
+    if (result.ok) {
+      await supabase.from('fcm_devices').update({ last_success_at: new Date().toISOString(), last_error: null }).eq('id', device.id);
+      const { error } = await supabase.from('notification_history').insert({
+        user_id: user.id,
+        followed_channel_id: channelRow.id,
+        twitch_channel_id: channelRow.twitch_channel_id,
+        stream_id: stream.id,
+        title: payload.title,
+        body: payload.body,
+        url: payload.data.url,
+        push_subscription_id: null,
+        status: 'sent',
+      });
+      if (error && error.code !== '23505') {
+        logger.warn(`History insert failed for ${channelRow.twitch_login}: ${error.message}`);
+      }
+    } else {
+      logger.warn(`FCM push failed for ${user.twitch_login} → ${channelRow.twitch_login}: ${result.errorCode}`);
+      await supabase.from('fcm_devices').update({
+        last_error_at: new Date().toISOString(),
+        last_error: result.errorCode,
+        is_active: result.expired ? false : device.is_active,
+        ...(result.expired ? { token_hash: null, token_ciphertext: null } : {}),
+      }).eq('id', device.id);
+    }
+  }
+
+  const totalDevices = (subs || []).length + androidDevices.length;
+  logger.info(`Notified ${user.twitch_login} about ${channelRow.twitch_login} going live (${totalDevices} device(s))`);
 }
 
 /** Process one user's followed channels against the current live streams. */
@@ -221,13 +268,15 @@ export async function pollOnce() {
     if (error) throw error;
 
     // Keep the follow cache current even before a browser has enabled push.
-    // Live polling/push fan-out still requires at least one active subscription.
-    const { data: subscriptions, error: subscriptionError } = await supabase
-      .from('push_subscriptions')
-      .select('user_id')
-      .eq('is_active', true);
+    // Live polling/push fan-out still requires at least one active device
+    // (web push subscription and/or native Android FCM registration).
+    const [{ data: subscriptions, error: subscriptionError }, { data: fcmRows, error: fcmListError }] = await Promise.all([
+      supabase.from('push_subscriptions').select('user_id').eq('is_active', true),
+      supabase.from('fcm_devices').select('user_id').eq('is_active', true),
+    ]);
     if (subscriptionError) throw subscriptionError;
     const usersWithPush = new Set((subscriptions || []).map((row) => row.user_id));
+    for (const row of fcmListError ? [] : (fcmRows || [])) usersWithPush.add(row.user_id);
     const eligibleUsers = users || [];
     const syncIntervalMs = config.pollIntervalMs * config.followedSyncEveryPolls;
 

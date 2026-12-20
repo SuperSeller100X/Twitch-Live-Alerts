@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "685134045754",
+    "project_id": "twitch-live-alerts-41c7f",
+    "storage_bucket": "twitch-live-alerts-41c7f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:685134045754:android:a5076662a83fd26cb00b03",
+        "android_client_info": {
+          "package_name": "com.veltryx.twitchlivealerts"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyApLXz7jef9557ywznfErQ-ZyjYHwJ9jsw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
